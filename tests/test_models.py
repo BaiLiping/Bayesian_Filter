@@ -15,6 +15,7 @@ from bayesian_filter.motion import (
     ConstantAcceleration,
     ConstantVelocity,
     CoordinatedTurn,
+    PlanarOdometry,
     Static,
 )
 
@@ -74,6 +75,19 @@ def test_turn_jacobian_and_batch(rate):
     assert_array_equal(x, [1.0, 2.0, 0.4, 6.0, rate])
 
 
+@pytest.mark.parametrize("rate", [0.0, 1e-10, -0.6])
+def test_planar_odometry(rate):
+    motion = PlanarOdometry(3.0, rate, position_std=0.2, heading_std=0.05)
+    poses = np.array([[1.0, 2.0, 0.4], [2.0, -3.0, -3.1]])
+    dt = 0.5
+    turn_states = np.column_stack((poses, [[3.0, rate]] * len(poses)))
+    expected = CoordinatedTurn().transition(turn_states, dt)[:, :3]
+    assert_allclose(motion.transition(poses, dt), expected)
+    numerical = finite_difference(lambda x: motion.transition(x, dt), poses[0])
+    assert_allclose(motion.jacobian(poses[0], dt), numerical, atol=1e-9)
+    assert_allclose(motion.process_covariance(dt), dt * np.diag([0.2**2, 0.2**2, 0.05**2]))
+
+
 @pytest.mark.parametrize("d", [2, 3])
 def test_range_azimuth_elevation(d):
     radar = RangeBearing(
@@ -109,6 +123,9 @@ def test_spherical_marks_singular_rows_and_handles_empty_batches():
         lambda: ConstantVelocity(2, -0.2),
         lambda: ConstantAcceleration(2, np.nan),
         lambda: CoordinatedTurn(np.inf),
+        lambda: PlanarOdometry(np.inf),
+        lambda: PlanarOdometry(1, np.nan),
+        lambda: PlanarOdometry(1, heading_std=-0.1),
         lambda: Cartesian(std=-1),
         lambda: Cartesian(covariance=[[1, 1], [0, 1]]),
         lambda: RangeBearing(3, (1, 1)),

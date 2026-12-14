@@ -3,6 +3,7 @@
 from .distributions import Gaussian, GaussianMixture, Particles, ScoreMoments
 from .filters import (
     ExtendedKalmanFilter,
+    InvariantKalmanFilter,
     KalmanFilter,
     ParticleFilter,
     ScoreKalmanFilter,
@@ -16,6 +17,7 @@ __all__ = [
     "ScoreMoments",
     "KalmanFilter",
     "ExtendedKalmanFilter",
+    "InvariantKalmanFilter",
     "UnscentedKalmanFilter",
     "ScoreKalmanFilter",
     "ParticleFilter",

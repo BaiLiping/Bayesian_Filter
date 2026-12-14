@@ -49,9 +49,35 @@ one prediction interval without a measurement update.
 | --- | --- | --- |
 | [KalmanFilter](bayesian_filter/filters/kalman.py) | Gaussian | Linear dynamics and a Cartesian sensor or an observation matrix |
 | [ExtendedKalmanFilter](bayesian_filter/filters/kalman.py) | Gaussian | A differentiable model with an analytic Jacobian |
+| [InvariantKalmanFilter](bayesian_filter/filters/invariant_kalman.py) | Gaussian pose on SE(2) | Estimate planar position and heading from odometry and Cartesian position fixes |
 | [UnscentedKalmanFilter](bayesian_filter/filters/unscented_kalman.py) | Gaussian | Nonlinear motion or observations using sigma points |
 | [ScoreKalmanFilter](bayesian_filter/filters/score_kalman.py) | Gaussian or `ScoreMoments` | Linear or polynomial systems where higher moments affect tracking |
 | [ParticleFilter](bayesian_filter/filters/particle.py) | Weighted samples | Non-Gaussian beliefs using bootstrap prediction and systematic resampling |
+
+Install from [this checkout](#run-the-examples-and-tests) to use the invariant
+and score Kalman filters. Both were added after v0.1.0.
+
+### Invariant Kalman filter
+
+The left-invariant extended Kalman filter (InEKF) tracks `[x, y, heading]`.
+Give it a forward speed in m/s and a yaw rate in rad/s. As the vehicle moves,
+position fixes can also correct its heading.
+
+```python
+import numpy as np
+from bayesian_filter import Gaussian, InvariantKalmanFilter
+from bayesian_filter.measurement import Cartesian
+from bayesian_filter.motion import PlanarOdometry
+
+motion = PlanarOdometry(speed=2.0, yaw_rate=0.25, position_std=0.05, heading_std=0.02)
+inekf = InvariantKalmanFilter(motion, Cartesian(std=0.2))
+state = Gaussian([0, 0, 0.2], np.diag([0.3**2, 0.3**2, 0.35**2]))
+state = inekf.step(state, [1.04, 0.02], dt=0.5)
+print(state.mean)
+```
+
+See the [pose example](examples/track_pose.py) for a missed fix and the
+[model guide](docs/models.md#invariant-kalman-filter) for coordinate conventions.
 
 ### Score Kalman filter
 
@@ -79,15 +105,14 @@ print(state.mean, state.central_moments[(3, 0)])
 ```
 
 Keep the returned state for the next scan. See the [model guide](docs/models.md#score-kalman-filter)
-for supported sensors, recovery choices and limitations. Install from this
-checkout as shown below to use the SKF. The v0.1.0 release predates it.
+for supported sensors, recovery choices and limitations.
 
 ## Find the shared code
 
 | Package | Contents |
 | --- | --- |
 | [distributions](bayesian_filter/distributions/) | Gaussian states, mixtures, weighted particles, central moments, sampling and moment matching |
-| [motion](bayesian_filter/motion/) | Static points, constant velocity, constant acceleration, planar coordinated turns and polynomial drift |
+| [motion](bayesian_filter/motion/) | Static points, constant velocity, constant acceleration, coordinated turns, planar odometry and polynomial drift |
 | [measurement](bayesian_filter/measurement/) | Cartesian, linear and polynomial observations, range, azimuth and elevation |
 | [association](bayesian_filter/association/) | Gaussian scores, Mahalanobis and chi-square gates, point-target sum-product messages |
 | [metrics](bayesian_filter/metrics/) | GOSPA and OSPA for unordered sets, RMSE for paired estimates |
@@ -108,6 +133,7 @@ source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python examples/track_3d.py
 python examples/track_turn.py
+python examples/track_pose.py
 python examples/track_oscillator.py
 python examples/associate.py
 python -m pytest -q

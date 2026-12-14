@@ -9,6 +9,7 @@ The tests use deterministic seeds and need no external datasets.
 | --- | --- |
 | [Motion and sensors](../tests/test_models.py) | Finite differences, forward and inverse geometry, straight motion and the zero-turn limit |
 | [Filters](../tests/test_filters.py) | Information-form Gaussian posterior, analytic quadratic moments, a Monte Carlo posterior and angle wrapping |
+| [Invariant Kalman filter](../tests/test_invariant_kalman.py) | Matrix exponentials for pose and error propagation, a finite correction across ±π, and invariance under a change of map coordinates |
 | [Score Kalman filter](../tests/test_score_kalman.py) | Kalman limit, analytic moments of quadratic drift, a nonlinear posterior by quadrature and the authors' reference equations |
 | [Distributions](../tests/test_distributions.py) | Total covariance, mixture density, normalized log weights and resampling frequencies |
 | [Association and metrics](../tests/test_association.py) | Enumeration on trees, clutter rescaling, Gaussian density and chi-square quantiles from SciPy, empty and unbalanced sets |

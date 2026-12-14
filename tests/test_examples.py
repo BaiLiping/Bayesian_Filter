@@ -26,6 +26,15 @@ def test_turn_example():
     assert 1 < speed < 3 and 0 < rate < 0.5
 
 
+def test_pose_example():
+    state = run_path(str(EXAMPLES / "track_pose.py"))["run"]()
+    # At 2 m/s and 0.25 rad/s the vehicle follows an 8 m radius arc.
+    angle = 0.25 * 2.5
+    expected = [8 * np.sin(angle), 8 * (1 - np.cos(angle))]
+    np.testing.assert_allclose(state.mean[:2], expected, atol=0.1)
+    assert abs(state.mean[2] - angle) < 0.05
+
+
 def test_score_oscillator():
     state = run_path(str(EXAMPLES / "track_oscillator.py"))["run"]()
     assert -0.25 < state.mean[0] < -0.1

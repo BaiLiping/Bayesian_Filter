@@ -2,6 +2,7 @@
 
 from .coordinated_turn import CoordinatedTurn
 from .linear import ConstantAcceleration, ConstantVelocity, LinearMotion, Static
+from .planar_odometry import PlanarOdometry
 from .polynomial import PolynomialMotion
 
 __all__ = [
@@ -9,6 +10,7 @@ __all__ = [
     "ConstantVelocity",
     "ConstantAcceleration",
     "CoordinatedTurn",
+    "PlanarOdometry",
     "LinearMotion",
     "PolynomialMotion",
 ]

@@ -15,6 +15,7 @@ Use rows for samples and the final axis for coordinates.
 | `ConstantVelocity(d)` | position, velocity | 2d | Independent acceleration per axis held over the interval |
 | `ConstantAcceleration(d)` | position, velocity, acceleration | 3d | Independent jerk per axis held over the interval |
 | `CoordinatedTurn()` | x, y, heading, speed, yaw rate | 5 | Speed and yaw rate disturbances at the end of the interval |
+| `PlanarOdometry(speed, yaw_rate)` | x, y, heading | 3 | Independent position and heading disturbances at the end of the interval |
 
 Here d is 2 or 3. Each block uses x, y and optional z, in that order. Time is
 in seconds. Distances are in metres and headings in radians. A transition
@@ -67,6 +68,38 @@ positive definite R.
   fresh sigma points after prediction so measurement projection includes Q.
   Its defaults are α = 1, β = 2 and κ = 0. For a strongly multimodal state,
   individual particles can preserve distinct possibilities.
+
+## Invariant Kalman filter
+
+`InvariantKalmanFilter(PlanarOdometry(...), Cartesian(...))` implements a
+left-invariant extended Kalman filter on SE(2), the group of planar poses.
+It follows the position-fix example in
+[Barrau and Bonnabel, Section 4.2.3](https://arxiv.org/pdf/1410.1465#page=16).
+
+Use a `Gaussian` with mean `[x, y, heading]` and covariance in world coordinates.
+Heading increases counterclockwise from +x and wraps into [−π, π). The sensor
+measures world x and y. A full 2 × 2 sensor covariance can include correlated
+position errors.
+
+The [pose example](../examples/track_pose.py) uses a constant forward speed
+and yaw rate. For changing odometry, pass the readings for each interval
+with `step(state, xy, dt, control=(speed, yaw_rate))`. The same keyword works
+with `predict`. Omitting `control` uses the motion model's defaults, both zero
+for `PlanarOdometry()`. Pass `None` for a missing position fix. To estimate
+speed and yaw rate as well, use `CoordinatedTurn` with the EKF or UKF.
+
+The filter represents errors along the vehicle's forward and left axes and
+in heading. For a body motion U over an interval, the error propagates by
+the adjoint of U⁻¹, independent of the vehicle's starting pose. The motion
+model adds discrete noise at the end of the interval with covariance
+`dt * diag(position_std², position_std², heading_std²)`. The standard deviations
+are in metres and radians per square root second.
+
+For each fix, the filter rotates the position residual and sensor covariance
+into the vehicle frame. It uses the constant observation Jacobian `[I₂ 0]`
+and a Joseph covariance update. It applies the correction with the SE(2)
+exponential, then expresses the covariance in world coordinates using the
+corrected heading.
 
 ## Score Kalman filter
 

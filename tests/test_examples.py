@@ -24,3 +24,10 @@ def test_turn_example():
     x, y, heading, speed, rate = run_path(str(EXAMPLES / "track_turn.py"))["run"]()
     assert 3 < x < 5 and -2 < y < 0 and -np.pi <= heading < 0
     assert 1 < speed < 3 and 0 < rate < 0.5
+
+
+def test_score_oscillator():
+    state = run_path(str(EXAMPLES / "track_oscillator.py"))["run"]()
+    assert -0.25 < state.mean[0] < -0.1
+    assert np.linalg.eigvalsh(state.covariance).min() > 0
+    assert abs(state.central_moments[(3, 0)]) > 1e-6

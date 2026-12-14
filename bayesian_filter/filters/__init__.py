@@ -12,12 +12,14 @@ from .kalman import (
     symmetric,
 )
 from .particle import ParticleFilter
+from .score_kalman import ScoreKalmanFilter
 from .unscented_kalman import UnscentedKalmanFilter
 
 __all__ = [
     "KalmanFilter",
     "ExtendedKalmanFilter",
     "UnscentedKalmanFilter",
+    "ScoreKalmanFilter",
     "ParticleFilter",
     "cartesian_update",
     "condition_gaussian",

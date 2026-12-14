@@ -4,6 +4,7 @@ import numpy as np
 
 from .._checks import axes
 from .._checks import covariance as check_covariance
+from .._polynomial import check_polynomial, powers, translate
 from .spherical import cartesian, innovation, observe, spherical
 
 
@@ -29,6 +30,40 @@ class LinearMeasurement:
     @staticmethod
     def residual(observed, expected):
         return np.subtract(observed, expected, dtype=float)
+
+
+class PolynomialMeasurement:
+    """Vector polynomial g(x) with additive Gaussian measurement noise.
+
+    Each exponent tuple maps to a coefficient vector, one entry per channel.
+    For example, {(2, 0): [1], (0, 2): [1]} measures squared range in 2D.
+    """
+
+    angle_indices = ()
+
+    def __init__(self, coefficients, covariance):
+        n = self.state_dim = len(next(iter(coefficients), ()))
+        self.measurement_dim = len(covariance)
+        self.coefficients = check_polynomial(coefficients, n, self.measurement_dim)
+        self.covariance = check_covariance(covariance, self.measurement_dim, positive=True)
+
+    def project(self, state):
+        x = np.asarray(state, dtype=float)
+        if not x.ndim or x.shape[-1] != self.state_dim:
+            raise ValueError("State must match the polynomial measurement")
+        return sum(
+            np.prod(x**alpha, axis=-1, keepdims=True) * value
+            for alpha, value in self.coefficients.items()
+        )
+
+    def jacobian(self, state):
+        coefficients = translate(self.coefficients, state)
+        zero = np.zeros(self.measurement_dim)
+        return np.column_stack(
+            [coefficients.get(e, zero) for e in powers(self.state_dim, 1)[1:]]
+        )
+
+    residual = staticmethod(np.subtract)
 
 
 class Cartesian:

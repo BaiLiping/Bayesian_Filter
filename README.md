@@ -50,15 +50,45 @@ one prediction interval without a measurement update.
 | [KalmanFilter](bayesian_filter/filters/kalman.py) | Gaussian | Linear dynamics and a Cartesian sensor or an observation matrix |
 | [ExtendedKalmanFilter](bayesian_filter/filters/kalman.py) | Gaussian | A differentiable model with an analytic Jacobian |
 | [UnscentedKalmanFilter](bayesian_filter/filters/unscented_kalman.py) | Gaussian | Nonlinear motion or observations using sigma points |
+| [ScoreKalmanFilter](bayesian_filter/filters/score_kalman.py) | Gaussian or `ScoreMoments` | Linear or polynomial systems where higher moments affect tracking |
 | [ParticleFilter](bayesian_filter/filters/particle.py) | Weighted samples | Non-Gaussian beliefs using bootstrap prediction and systematic resampling |
+
+### Score Kalman filter
+
+The [Score Kalman filter](https://arxiv.org/abs/2605.16644v2) uses the same
+`predict`, `update` and `step` methods. The default `order=2` gives the Kalman
+result on linear Gaussian models. Try `order=3` to track skewness and fourth
+moments in a nonlinear oscillator.
+
+```python
+import numpy as np
+from bayesian_filter import Gaussian, ScoreKalmanFilter
+from bayesian_filter.measurement import LinearMeasurement
+from bayesian_filter.motion import PolynomialMotion
+
+# State [position, velocity]. The restoring force includes -0.6 position².
+motion = PolynomialMotion(
+    drift={(0, 1): [1, -0.3], (1, 0): [0, -1], (2, 0): [0, -0.6]},
+    diffusion=[[0], [0.4]],
+)
+sensor = LinearMeasurement([[1, 0]], [[0.3**2]])
+skf = ScoreKalmanFilter(motion, sensor, order=3)
+state = Gaussian([0.3, 0], 0.15**2 * np.eye(2))
+state = skf.step(state, [0.45], dt=0.15)
+print(state.mean, state.central_moments[(3, 0)])
+```
+
+Keep the returned state for the next scan. See the [model guide](docs/models.md#score-kalman-filter)
+for supported sensors, recovery choices and limitations. Install from this
+checkout as shown below to use the SKF. The v0.1.0 release predates it.
 
 ## Find the shared code
 
 | Package | Contents |
 | --- | --- |
-| [distributions](bayesian_filter/distributions/) | Gaussian states, mixtures, weighted particles, sampling and moment matching |
-| [motion](bayesian_filter/motion/) | Static points, constant velocity, constant acceleration and planar coordinated turns |
-| [measurement](bayesian_filter/measurement/) | Cartesian sensors, general linear observations, range, azimuth and elevation |
+| [distributions](bayesian_filter/distributions/) | Gaussian states, mixtures, weighted particles, central moments, sampling and moment matching |
+| [motion](bayesian_filter/motion/) | Static points, constant velocity, constant acceleration, planar coordinated turns and polynomial drift |
+| [measurement](bayesian_filter/measurement/) | Cartesian, linear and polynomial observations, range, azimuth and elevation |
 | [association](bayesian_filter/association/) | Gaussian scores, Mahalanobis and chi-square gates, point-target sum-product messages |
 | [metrics](bayesian_filter/metrics/) | GOSPA and OSPA for unordered sets, RMSE for paired estimates |
 
@@ -78,6 +108,7 @@ source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python examples/track_3d.py
 python examples/track_turn.py
+python examples/track_oscillator.py
 python examples/associate.py
 python -m pytest -q
 ruff check .
@@ -87,7 +118,8 @@ python -m build
 
 The [3D example](examples/track_3d.py) evaluates three filters on the same
 40 scans, including two missing observations. The [turn example](examples/track_turn.py)
-crosses the heading wrap boundary. The [association example](examples/associate.py)
+crosses the heading wrap boundary. The [oscillator example](examples/track_oscillator.py)
+uses the SKF to infer velocity from 25 noisy positions. The [association example](examples/associate.py)
 shows two ways to express the same competing measurement weights.
 
 See the [source acknowledgments](THIRD_PARTY_NOTICES.md) for implementation history.

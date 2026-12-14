@@ -68,6 +68,70 @@ positive definite R.
   Its defaults are α = 1, β = 2 and κ = 0. For a strongly multimodal state,
   individual particles can preserve distinct possibilities.
 
+## Score Kalman filter
+
+`ScoreKalmanFilter(motion, measurement, order=2)` implements the Euclidean
+form of [Iwasaki et al., Algorithm 1](https://arxiv.org/pdf/2605.16644v2#page=7).
+Cartesian positions, velocities and accelerations use ordinary real vectors.
+The filter accepts `Static`, `ConstantVelocity`, `ConstantAcceleration` and
+`PolynomialMotion`. Pair them with `Cartesian`, `LinearMeasurement` or
+`PolynomialMeasurement`. Use the EKF, UKF or particle filter for
+`CoordinatedTurn` and `RangeBearing`, which involve angles and nonpolynomial functions.
+
+### State and order
+
+Start with a `Gaussian`. At order 2 the filter returns a `Gaussian` and uses an
+analytic information update. Higher orders return `ScoreMoments` with a mean,
+covariance, detection metadata and central moments through degree K = 2r − 2
+for order r. In two dimensions, `state.central_moments[(2, 1)]` is the
+expectation of (x₁ − μ₁)²(x₂ − μ₂). Pass the state directly to the next call.
+Use `state.moments()` only when you want a Gaussian summary.
+
+### Models
+
+In the [oscillator example](../examples/track_oscillator.py), the keys of
+`PolynomialMotion.drift` give the powers of each state variable. Each value
+gives that monomial's coefficient in every drift component. In the state
+[position, velocity], `(2, 0): [0, -0.6]` contributes −0.6 position² to
+acceleration. The model describes dx = f(x) dt + B dW. Pass the constant
+matrix B as `diffusion`, or omit it for deterministic dynamics. The noise
+covariance per unit time is B Bᵀ. Use `dimensions=` to identify the number
+of leading position coordinates for a Cartesian observation.
+
+`PolynomialMeasurement` uses the same exponent convention, with a vector of
+coefficients for the observation channels. For example,
+`PolynomialMeasurement({(2, 0): [1], (0, 2): [1]}, [[0.5]])` observes
+x² + y² with additive Gaussian noise of variance 0.5. A degree-d observation
+needs order r ≥ 2d so the negative log likelihood fits in the basis. This
+example needs at least order 4. Squaring a noisy range reading changes the
+noise distribution, so use this model only for noise defined on squared range.
+
+### Prediction and recovery
+
+Linear motion propagates the moments exactly with the model's discrete Q.
+For polynomial drift the filter integrates the centered moment equations
+using SciPy's DOP853 solver. It fits the score from the current moments and
+holds it fixed while Stein's identity supplies any missing higher moments.
+Each observation contributes its likelihood once. After recovery the filter
+shifts all moments to the new mean.
+
+- The default `recovery="full"` uses every coordinate and test monomial of
+  degree 0 through K − 1, including constant tests. With Gaussian moments
+  and a linear sensor it recovers the posterior analytically at any order.
+- `recovery="directional"` selects the higher-order equations in the
+  [authors' companion](https://arxiv.org/src/2605.16644v2/anc/score-kalman-filter-companion.zip)
+  for comparisons. It uses tests of degree 1 through K containing the
+  differentiated variable. Omitting the constant test can move the estimated
+  mean away from an observation even with Gaussian input. Order 2 always
+  uses analytic recovery.
+
+Higher-order fits and recovery use dense matrices. Start with a low-dimensional
+state, a nonsingular prior and well-scaled coordinates. Truncation is approximate.
+Strongly nonlinear measurements can yield inconsistent moments, especially
+with a broad prior and several possible states. A rank-deficient solve or
+invalid covariance raises `ValueError`. A valid covariance alone does not
+guarantee that every higher moment describes a realizable distribution.
+
 ## Association and gating
 
 `chi_square_gate(probability, measurement_dim)` returns a threshold on the

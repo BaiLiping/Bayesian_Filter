@@ -11,6 +11,38 @@ implementation in [BP_Filters](https://github.com/BaiLiping/BP_Filters/blob/b2ac
 The coordinated turn model derives from the kinematics used by the same
 project's extended object tracker.
 
+## Score Kalman filter
+
+The score-matching and Stein equations follow Kaito Iwasaki, Anthony Bloch,
+Taeyoung Lee and Maani Ghaffari, [The Score Kalman Filter](https://arxiv.org/abs/2605.16644v2).
+The implementation and numerical checks draw on the authors'
+[Python companion](https://arxiv.org/src/2605.16644v2/anc/score-kalman-filter-companion.zip),
+particularly `skf/numerics.py`. The archive carries the following notice.
+
+```text
+MIT License
+
+Copyright (c) 2026 Anonymous (NeurIPS 2026 submission)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
 ## MATLAB tracking reference
 
 The original RFS Filters project credited Ángel F. García-Fernández's

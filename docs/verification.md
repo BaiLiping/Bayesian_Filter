@@ -9,9 +9,24 @@ The tests use deterministic seeds and need no external datasets.
 | --- | --- |
 | [Motion and sensors](../tests/test_models.py) | Finite differences, forward and inverse geometry, straight motion and the zero-turn limit |
 | [Filters](../tests/test_filters.py) | Information-form Gaussian posterior, analytic quadratic moments, a Monte Carlo posterior and angle wrapping |
+| [Score Kalman filter](../tests/test_score_kalman.py) | Kalman limit, analytic moments of quadratic drift, a nonlinear posterior by quadrature and the authors' reference equations |
 | [Distributions](../tests/test_distributions.py) | Total covariance, mixture density, normalized log weights and resampling frequencies |
 | [Association and metrics](../tests/test_association.py) | Enumeration on trees, clutter rescaling, Gaussian density and chi-square quantiles from SciPy, empty and unbalanced sets |
 | [Runnable examples](../tests/test_examples.py) | Shared scans, whole-track errors, missing observations and competing assignments |
+
+## Score Kalman reference
+
+The [v2 companion](https://arxiv.org/src/2605.16644v2/anc/score-kalman-filter-companion.zip)
+supplies the reference for the directional recovery test. For a scalar prior
+with mean 0.3 and central moments of degrees 2–4 equal to 0.035, 0.00075 and
+0.0032625, the test compares the cubic score coefficients, degree-five closure
+and posterior moments against `skf/numerics.py`. The observation is 0.4 with
+variance 0.1 and the likelihood is applied once.
+
+The [package defaults](models.md#prediction-and-recovery) use additional
+Stein tests and recenter every moment. The oscillator example uses an adaptive
+integrator and a single oscillator. Its output illustrates the package API.
+The paper's coupled-oscillator RMSE numbers use a different experiment.
 
 ## Migration checks
 

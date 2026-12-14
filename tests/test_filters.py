@@ -11,6 +11,7 @@ from bayesian_filter import (
     KalmanFilter,
     ParticleFilter,
     Particles,
+    ScoreKalmanFilter,
     UnscentedKalmanFilter,
 )
 from bayesian_filter.filters import linearized_update
@@ -24,7 +25,8 @@ from bayesian_filter.motion import (
 
 
 @pytest.mark.parametrize(
-    "filter_class", [KalmanFilter, ExtendedKalmanFilter, UnscentedKalmanFilter]
+    "filter_class",
+    [KalmanFilter, ExtendedKalmanFilter, UnscentedKalmanFilter, ScoreKalmanFilter],
 )
 @pytest.mark.parametrize("d", [2, 3])
 def test_information_form_reference(filter_class, d):

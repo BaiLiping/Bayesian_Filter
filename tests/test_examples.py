@@ -1,0 +1,26 @@
+"""Execute the examples as users would, without importing optional trackers."""
+
+from pathlib import Path
+from runpy import run_path
+
+import numpy as np
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def test_radar_comparison():
+    scores = run_path(str(EXAMPLES / "track_3d.py"))["run"]()
+    assert set(scores) == {"EKF", "UKF", "PF"}
+    assert all(0 < score < 2 for score in scores.values())
+
+
+def test_assignment_probabilities():
+    p = run_path(str(EXAMPLES / "associate.py"))["run"]()
+    np.testing.assert_allclose(sum(p.values()), 1.0)
+    assert all(0 < weight < 1 for weight in p.values())
+
+
+def test_turn_example():
+    x, y, heading, speed, rate = run_path(str(EXAMPLES / "track_turn.py"))["run"]()
+    assert 3 < x < 5 and -2 < y < 0 and -np.pi <= heading < 0
+    assert 1 < speed < 3 and 0 < rate < 0.5
